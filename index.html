@@ -14,7 +14,21 @@ function render(){content.replaceChildren();nav.replaceChildren();document.getEl
 if(s.step===0){heading('Where is the equipment?','Select the room where the equipment has been left.');content.append(choices([['Wash room',()=>advance('room','Wash room',1)],['Clean room',()=>advance('room','Clean room',1)]]))}
 if(s.step===1){heading('What equipment is faulty?');content.append(choices([['Trolley',()=>advance('kind','Trolley',3)],['Rack',()=>advance('kind','Rack',2)]]))}
 if(s.step===2){heading('Select rack type');[['Instrument','Instrument rack'],['Miscellaneous','Miscellaneous rack'],['Da Vinci Robot','Da Vinci robot rack']].forEach(([v,label])=>content.append(el('button',label+'  ›','full',()=>advance('rack',v,3))))}
-if(s.step===3){heading('Select '+(s.kind==='Trolley'?'trolley':'rack')+' number');const select=el('select');select.setAttribute('aria-label','Equipment number');const first=el('option','Select a number');first.value='';select.append(first);for(let i=1;i<=50;i++){let n=String(i).padStart(3,'0');let opt=el('option',n);opt.value=n;select.append(opt)}select.value=s.number;select.addEventListener('change',e=>s.number=e.target.value);content.append(select);const next=el('button','Continue','primary',()=>{if(!select.value)return;s.number=select.value;s.step=4;render()});content.append(next)}
+if(s.step===3){
+const trolley=s.kind==='Trolley';
+heading(trolley?'Select trolley letter':'Select rack number');
+const select=el('select');
+select.setAttribute('aria-label',trolley?'Trolley letter':'Rack number');
+const first=el('option',trolley?'Select a letter':'Select a number');
+first.value='';
+select.append(first);
+const ids=trolley?[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ']:Array.from({length:50},(_,i)=>String(i+1).padStart(3,'0'));
+for(const id of ids){
+  const option=el('option',id);
+  option.value=id;
+  select.append(option);
+}
+select.value=s.number;select.addEventListener('change',e=>s.number=e.target.value);content.append(select);const next=el('button','Continue','primary',()=>{if(!select.value)return;s.number=select.value;s.step=4;render()});content.append(next)}
 if(s.step===4){heading('Describe the fault');const equip=s.kind==='Trolley'?'Trolley '+s.number:s.rack+' rack '+s.number;content.append(el('div',s.room+' • '+equip,'summary'));const label=el('label','Fault or problem');label.htmlFor='fault';content.append(label);const ta=el('textarea');ta.id='fault';ta.placeholder='Briefly describe the problem…';ta.value=s.fault;ta.addEventListener('input',e=>s.fault=e.target.value);content.append(ta);const nameLabel=el('label','Reported by');nameLabel.htmlFor='reporter';content.append(nameLabel);const nameInput=el('input');nameInput.id='reporter';nameInput.placeholder='Your name';nameInput.value=s.reporter||'';nameInput.style.cssText='width:100%;font:inherit;border:1px solid #aabac9;border-radius:7px;padding:13px';nameInput.addEventListener('input',e=>s.reporter=e.target.value);content.append(nameInput);const warn=el('div','Once the fault has been reported, please clearly label the equipment as OUT OF SERVICE and place it to one side in the designated area. This will prevent further use and duplicate fault reports. Equipment must not be returned to service until repaired and released for use. If unsafe, take it out of service immediately.','warning');content.append(warn);content.append(el('button','Generate email','primary',()=>{if(!ta.value.trim()){ta.focus();return}if(!nameInput.value.trim()){nameInput.focus();return}const now=new Date();const date=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',dateStyle:'short',timeStyle:'short'}).format(now);const subject='Equipment Fault - '+equip;const body='Location: '+s.room+'\nEquipment: '+equip+'\n\nFault reported:\n'+ta.value.trim()+'\n\nDate/time generated: '+date+' (UK time)\n\nReported by: Email sender';window.location.href='mailto:'+recipients.join(',')+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body)}));content.append(el('p','Your email app will open with all four maintenance recipients. Check the sender account and press Send.','muted'))}
 if(s.step>0){nav.append(el('button','← Back','secondary',()=>{s.step=s.step===3&&s.kind==='Trolley'?1:s.step-1;render()}));nav.append(el('button','   Start again','secondary',()=>{Object.assign(s,{step:0,room:'',kind:'',rack:'',number:'',fault:'',reporter:''});render()}))}
 }render();
